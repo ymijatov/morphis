@@ -9,7 +9,7 @@ Modules:
                      heightfields, ribbons, bar charts)
     circuit        — Gate matrices, trajectory interpolation, plane fitting
     embeddings     — Geometric embeddings (Bloch, hypercube, cube, toroid,
-                     interference)
+                     interference, Hopf fibration)
     choreography   — Animation sequencer (fade-in, gate sequences, sweeps)
 """
 
@@ -28,6 +28,7 @@ from morphis.quantum.circuit import (
     tensor,
 )
 from morphis.quantum.embeddings import (
+    bloch_angles,
     concurrence,
     create_torus_knot,
     create_torus_surface,
@@ -36,6 +37,10 @@ from morphis.quantum.embeddings import (
     entanglement_s,
     grover_amplitudes,
     grover_amplitudes_mid_oracle,
+    hopf_fiber,
+    hopf_fiber_from_bloch,
+    hopf_fibers_along_path,
+    hopf_map,
     hypercube_edges,
     hypercube_vertices_3d,
     interference_heights,
@@ -44,6 +49,7 @@ from morphis.quantum.embeddings import (
     linear_entropy,
     state_to_cube,
     state_to_toroid,
+    stereographic_s3,
     toroid_params_str,
 )
 from morphis.quantum.geometry import (
@@ -74,7 +80,8 @@ __all__ = [
     "controlled",
     "fit_gate_plane",
     "tensor",
-    # embeddings
+    # embeddings — bloch/cube/hypercube/toroid
+    "bloch_angles",
     "concurrence",
     "create_torus_knot",
     "create_torus_surface",
@@ -85,13 +92,20 @@ __all__ = [
     "grover_amplitudes_mid_oracle",
     "hypercube_edges",
     "hypercube_vertices_3d",
-    "interference_heights",
-    "interference_heights_timed",
-    "interference_sources",
     "linear_entropy",
     "state_to_cube",
     "state_to_toroid",
     "toroid_params_str",
+    # embeddings — hopf fibration
+    "hopf_fiber",
+    "hopf_fiber_from_bloch",
+    "hopf_fibers_along_path",
+    "hopf_map",
+    "stereographic_s3",
+    # embeddings — interference
+    "interference_heights",
+    "interference_heights_timed",
+    "interference_sources",
     # geometry
     "create_bar_chart_3d",
     "create_disc_mesh",

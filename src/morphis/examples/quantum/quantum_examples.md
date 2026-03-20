@@ -1,6 +1,6 @@
 # Quantum Examples
 
-Six visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
+Seven visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
 
 All examples run from the project root:
 
@@ -16,9 +16,10 @@ uv run python -m morphis.examples.quantum.<module_name> [flags]
 2. [Bloch Sphere — Grover's Search](#bloch-sphere--grovers-search)
 3. [Grover's Search — Hypercube Amplitude](#grovers-search--hypercube-amplitude)
 4. [Grover's Search — Interference Ripples](#grovers-search--interference-ripples)
-5. [Entanglement — Cube (3 Qubits)](#entanglement--cube-3-qubits)
-6. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
-7. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
+5. [Hopf Fibration — Where Phase Lives](#hopf-fibration--where-phase-lives)
+6. [Entanglement — Cube (3 Qubits)](#entanglement--cube-3-qubits)
+7. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
+8. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
 
 ---
 
@@ -35,6 +36,7 @@ Every _n_-qubit state lives in a 2^_n_-dimensional complex vector space. Direct 
 | Expectation-value point | State as a point in `<Z_1>, <Z_2>, ...` space | `entanglement_cube` (dive) |
 | Annular toroid | Qubit angles -> torus angles, entanglement -> radial depth | `entanglement_toroid` |
 | Interference heightfield | Amplitudes as superposed ripples on a 2D surface | `grover_interference` |
+| Hopf fibration (S³ → S²) | Phase as fiber circles, linking as topology | `hopf_fibration` |
 
 ### Visual Encoding
 
@@ -249,6 +251,62 @@ Sources are arranged on a circle of radius 1.2. For `n ≤ 3` qubits, a single r
 uv run python -m morphis.examples.quantum.grover_interference              # 2 qubits (4 sources)
 uv run python -m morphis.examples.quantum.grover_interference --qubits 3   # 3 qubits (8 sources)
 uv run python -m morphis.examples.quantum.grover_interference -q 2 -m 0    # mark state |00⟩
+```
+
+---
+
+## Hopf Fibration -- Where Phase Lives
+
+**Module:** `morphis.examples.quantum.hopf_fibration`
+
+### Concept
+
+The Bloch sphere lies. Or rather, it hides something: **phase**. Two states `|ψ⟩` and `e^{iφ}|ψ⟩` map to the same Bloch sphere point despite being physically distinct (they interfere differently with other states). The Hopf fibration reveals what the Bloch sphere discards.
+
+A single-qubit pure state `|ψ⟩ = α|0⟩ + β|1⟩` with `|α|² + |β|² = 1` lives on the 3-sphere S³ ⊂ C² ≅ R⁴. The Hopf map `π: S³ → S²` projects to the Bloch sphere:
+
+```
+π(α, β) = (2Re(α*β), 2Im(α*β), |α|² − |β|²)
+```
+
+The **fiber** over each Bloch sphere point is the circle `{e^{iφ}|ψ⟩ : φ ∈ [0, 2π)}` — all states differing only by global phase. Via stereographic projection S³ → R³, these fibers become circles in 3D space, and **nearby fibers are linked** like chain links. This linking is a topological invariant (the Hopf invariant = 1) and is the geometric content of phase.
+
+### Stereographic Projection
+
+To visualize S³ in R³, we use stereographic projection from the "south pole" (0, 0, 0, −1):
+
+```
+(a, b, c, d) → (a/(1−d), b/(1−d), c/(1−d))
+```
+
+This maps circles on S³ to circles in R³ (conformality), preserving the linking structure.
+
+### Mode 1: Fibers Over a Great Circle (`--fibers`, default)
+
+Eight fibers over equally spaced points along the XZ great circle (from `|0⟩` through `|+⟩` to `|1⟩` and back). Each fiber is drawn as a colored ribbon. The Bloch sphere with state markers is shown for reference (left), and the fiber circles are shown offset to the right. The visible linking of nearby fibers is the key "aha" moment.
+
+### Mode 2: Gate Animation (`--gate`)
+
+Animates the Grover 1-qubit sequence `H → Z → H` (same as `bloch_grover`), but instead of showing the state on the Bloch sphere, shows the **fiber evolving** in real time. Ghost fibers at `|0⟩` (start) and `|1⟩` (end) provide reference. The fiber sweeps through S³ as the state rotates, making phase accumulation directly visible.
+
+### Mode 3: Full Weave (`--weave`)
+
+Shows 20 fibers at 5 latitudes (north pole, θ = π/4, equator, θ = 3π/4, south pole) creating a woven tapestry of linked circles. This is the full Hopf structure — every pair of fibers from different latitudes is linked exactly once.
+
+### Visualization
+
+- Bloch sphere wireframe (three great circles) with state markers
+- Hopf fibers as colored ribbons (twist encodes phase)
+- Thin centerline trails for fiber visibility
+- Gate animation mode: dynamic fiber replacement per frame
+- Dual-view layout: Bloch sphere (left) + fibers (right) in fibers/gate modes
+
+### Run
+
+```bash
+uv run python -m morphis.examples.quantum.hopf_fibration                # fibers over great circle
+uv run python -m morphis.examples.quantum.hopf_fibration --gate         # H→Z→H with fiber evolution
+uv run python -m morphis.examples.quantum.hopf_fibration --weave        # full 20-fiber weave
 ```
 
 ---
@@ -553,6 +611,7 @@ uv run python -m morphis.examples.quantum.qpe_cube --leaky --phase    # both fla
 | Bloch Grover | `bloch_grover` | 1 | Grover | Bloch sphere | -- |
 | Grover Hypercube | `grover_hypercube` | 6 | Grover | 6D -> 3D projection | -- |
 | Grover Interference | `grover_interference` | 2-4 | Grover | 2D heightfield ripples | `--qubits`, `--marked` |
+| Hopf Fibration | `hopf_fibration` | 1 | Grover / general | S³ → R³ fiber circles | `--fibers`, `--gate`, `--weave` |
 | Entanglement Cube | `entanglement_cube` | 3 | GHZ | 3D cube | `--amp`, `--dive` |
 | Entanglement Toroid | `entanglement_toroid` | 2 | Bell | Annular toroid | `--bell`, `--sweep` |
 | QPE Cube | `qpe_cube` | 4 | QPE | 3D cube + phase color | `--exact`, `--leaky`, `--both`, `--phase` |

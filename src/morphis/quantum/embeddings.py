@@ -18,7 +18,10 @@ from numpy import (
     arccos,
     arcsin,
     array,
+    conj,
     cos,
+    exp as np_exp,
+    linspace as np_linspace,
     meshgrid,
     pi,
     sin,
@@ -502,3 +505,164 @@ def interference_heights_timed(state, sources, grid_x, grid_y, time, wavelength=
         heights += wave
 
     return heights
+
+
+# =============================================================================
+# Hopf fibration embedding
+# =============================================================================
+
+# The Hopf fibration maps S³ → S² (Bloch sphere) with U(1) fibers.
+# A single-qubit state |ψ⟩ = α|0⟩ + β|1⟩ lives on S³ ⊂ C² ≅ R⁴.
+# Writing α = a + bi, β = c + di gives the unit 3-sphere: a²+b²+c²+d²=1.
+#
+# The Hopf map π: S³ → S² sends (α,β) to the Bloch sphere point:
+#   (2Re(α*β), 2Im(α*β), |α|²-|β|²)
+#
+# The fiber over a Bloch sphere point p is the circle of states
+# e^{iφ}|ψ⟩ for φ ∈ [0, 2π) — all map to the same p.
+#
+# Stereographic projection S³ → R³ makes fibers visible as circles in R³:
+#   (a,b,c,d) → (a/(1-d), b/(1-d), c/(1-d))  [projecting from south pole d=-1]
+#
+# Key fact: fibers over nearby points are LINKED circles (Hopf link).
+# This is the topological content of phase — invisible on the Bloch sphere
+# but visible as linking in the fibration.
+
+
+def hopf_map(alpha, beta):
+    """
+    Hopf map: S³ → S² (Bloch sphere).
+
+    Args:
+        alpha: Complex amplitude of |0⟩.
+        beta: Complex amplitude of |1⟩.
+
+    Returns:
+        Array [x, y, z] on the Bloch sphere.
+    """
+    x = 2.0 * (conj(alpha) * beta).real
+    y = 2.0 * (conj(alpha) * beta).imag
+    z = float(np_abs(alpha) ** 2 - np_abs(beta) ** 2)
+    return array([x, y, z])
+
+
+def stereographic_s3(alpha, beta):
+    """
+    Stereographic projection S³ → R³.
+
+    Projects from the point (0, 0, 0, -1) on S³. States near the
+    south pole of S³ project to large coordinates (handled by clamping).
+
+    Args:
+        alpha: Complex amplitude of |0⟩.
+        beta: Complex amplitude of |1⟩.
+
+    Returns:
+        Array [x, y, z] in R³.
+    """
+    a = alpha.real
+    b = alpha.imag
+    c = beta.real
+    d = beta.imag
+
+    denom = 1.0 - d
+    if abs(denom) < 1e-8:
+        # Near the projection pole — clamp to large but finite
+        denom = 1e-8 if denom >= 0 else -1e-8
+
+    return array([a / denom, b / denom, c / denom])
+
+
+def hopf_fiber(alpha, beta, n_points=64):
+    """
+    Compute the Hopf fiber circle for a state (α, β).
+
+    The fiber is the set of states ``e^{iφ} (α, β)`` for φ ∈ [0, 2π).
+    These all map to the same Bloch sphere point but trace a circle
+    in S³, which projects to a circle in R³ via stereographic projection.
+
+    Args:
+        alpha: Complex amplitude of |0⟩.
+        beta: Complex amplitude of |1⟩.
+        n_points: Number of points around the fiber circle.
+
+    Returns:
+        Array of shape (n_points, 3) — the fiber circle in R³.
+    """
+    phis = np_linspace(0, 2 * pi, n_points, endpoint=True)
+    points = zeros((n_points, 3))
+
+    for i, phi in enumerate(phis):
+        phase = np_exp(1j * phi)
+        a_rot = phase * alpha
+        b_rot = phase * beta
+        points[i] = stereographic_s3(a_rot, b_rot)
+
+    return points
+
+
+def hopf_fiber_from_bloch(theta, phi_bloch, n_points=64):
+    """
+    Compute a Hopf fiber from Bloch sphere angles.
+
+    Converts (θ, φ) on the Bloch sphere to a canonical state
+    |ψ⟩ = cos(θ/2)|0⟩ + e^{iφ}sin(θ/2)|1⟩ and computes its fiber.
+
+    Args:
+        theta: Polar angle on Bloch sphere [0, π].
+        phi_bloch: Azimuthal angle on Bloch sphere [0, 2π).
+        n_points: Number of points around the fiber circle.
+
+    Returns:
+        Array of shape (n_points, 3) — the fiber circle in R³.
+    """
+    alpha = complex(cos(theta / 2), 0)
+    beta = np_exp(1j * phi_bloch) * sin(theta / 2)
+    return hopf_fiber(alpha, beta, n_points)
+
+
+def hopf_fibers_along_path(bloch_thetas, bloch_phis, n_fiber_points=64):
+    """
+    Compute Hopf fibers for a sequence of Bloch sphere points.
+
+    Useful for visualizing how fibers change as the state evolves
+    under a gate sequence.
+
+    Args:
+        bloch_thetas: Array of polar angles on Bloch sphere.
+        bloch_phis: Array of azimuthal angles on Bloch sphere.
+        n_fiber_points: Points per fiber circle.
+
+    Returns:
+        List of arrays, each of shape (n_fiber_points, 3).
+    """
+    fibers = []
+    for theta, phi_b in zip(bloch_thetas, bloch_phis, strict=True):
+        fibers.append(hopf_fiber_from_bloch(theta, phi_b, n_fiber_points))
+    return fibers
+
+
+def bloch_angles(alpha, beta):
+    """
+    Extract Bloch sphere angles (θ, φ) from state amplitudes.
+
+    Args:
+        alpha: Complex amplitude of |0⟩.
+        beta: Complex amplitude of |1⟩.
+
+    Returns:
+        Tuple (theta, phi) where theta ∈ [0, π], phi ∈ [-π, π].
+    """
+    theta = 2.0 * arccos(min(float(np_abs(alpha)), 1.0))
+
+    if np_abs(beta) < 1e-12:
+        phi_val = 0.0
+    else:
+        # Remove global phase: make alpha real and positive
+        if np_abs(alpha) > 1e-12:
+            beta_adjusted = beta / alpha * np_abs(alpha)
+        else:
+            beta_adjusted = beta
+        phi_val = float(np_angle(beta_adjusted))
+
+    return theta, phi_val
