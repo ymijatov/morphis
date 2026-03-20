@@ -1,6 +1,6 @@
 # Quantum Examples
 
-Seven visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
+Six visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
 
 All examples run from the project root:
 
@@ -17,9 +17,8 @@ uv run python -m morphis.examples.quantum.<module_name> [flags]
 3. [Grover's Search — Hypercube Amplitude](#grovers-search--hypercube-amplitude)
 4. [Grover's Search — Interference Ripples](#grovers-search--interference-ripples)
 5. [Hopf Fibration — Where Phase Lives](#hopf-fibration--where-phase-lives)
-6. [Entanglement — Cube (3 Qubits)](#entanglement--cube-3-qubits)
-7. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
-8. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
+6. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
+7. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
 
 ---
 
@@ -32,8 +31,7 @@ Every _n_-qubit state lives in a 2^_n_-dimensional complex vector space. Direct 
 | Embedding | What it shows | Used by |
 |-----------|---------------|---------|
 | Bloch sphere | Full single-qubit state (amplitude + phase) | `bloch_grover` |
-| Amplitude cube / hypercube | Per-basis-state amplitude at hypercube vertices | `grover_hypercube`, `entanglement_cube` (amp), `qpe_cube` |
-| Expectation-value point | State as a point in `<Z_1>, <Z_2>, ...` space | `entanglement_cube` (dive) |
+| Amplitude cube / hypercube | Per-basis-state amplitude at hypercube vertices | `grover_hypercube`, `qpe_cube` |
 | Annular toroid | Qubit angles -> torus angles, entanglement -> radial depth | `entanglement_toroid` |
 | Interference heightfield | Amplitudes as superposed ripples on a 2D surface | `grover_interference` |
 | Hopf fibration (S³ → S²) | Phase as fiber circles, linking as topology | `hopf_fibration` |
@@ -311,94 +309,6 @@ uv run python -m morphis.examples.quantum.hopf_fibration --weave        # full 2
 
 ---
 
-## Entanglement -- Cube (3 Qubits)
-
-**Module:** `morphis.examples.quantum.entanglement_cube`
-
-### Concept
-
-A 3-qubit system has 8 basis states, naturally mapped to the corners of a cube. This example animates a GHZ round trip `|000> -> GHZ -> |000>` and offers two complementary views: the _amplitude cube_ (vertex sizes) and the _state-point dive_ (a single point plunging into the cube's interior).
-
-### 3D Embedding
-
-Each basis state `|q0 q1 q2>` maps to a cube vertex:
-
-```
-x = (+1 if q0=0, -1 if q0=1) * S
-y = (+1 if q1=0, -1 if q1=1) * S
-z = (+1 if q2=0, -1 if q2=1) * S
-```
-
-where `S = 0.6` is the scale factor. Equivalently, for a general state `|psi>`, the expectation-value embedding is:
-
-```
-X = <Z_1> * S = (P(q0=0) - P(q0=1)) * S
-Y = <Z_2> * S = (P(q1=0) - P(q1=1)) * S
-Z = <Z_3> * S = (P(q2=0) - P(q2=1)) * S
-```
-
-Key insight: **separable states live on the cube surface; entangled states are pulled toward the interior.** The maximally entangled GHZ state `(|000> + |111>) / sqrt(2)` maps to the origin `(0, 0, 0)` -- the cube's center.
-
-### Circuit (GHZ round trip)
-
-```
-|000>  --  H(q0)  --  CNOT(q0,q1)  --  CNOT(q1,q2)  --  GHZ
-                                                          |
-|000>  <-  H(q0)  <-  CNOT(q0,q1)  <-  CNOT(q1,q2)  --+
-```
-
-| Gate | Matrix | Type |
-|------|--------|------|
-| `H(q0)` | `H (x) I (x) I` | Local |
-| `CNOT(q0,q1)` | `\|0><0\| (x) I (x) I + \|1><1\| (x) X (x) I` | Entangling |
-| `CNOT(q1,q2)` | `I (x) \|0><0\| (x) I + I (x) \|1><1\| (x) X` | Entangling |
-
-The second half reverses these gates (CNOT and H are self-inverse).
-
-### Entanglement Measure
-
-Linear entropy of the reduced density matrix of qubit 0:
-
-```
-S_L = 2 (1 - Tr(rho_1^2))
-```
-
-where `rho_1 = Tr_{2,3}(|psi><psi|)`. This ranges from 0 (separable) to 1 (maximally entangled with respect to that partition).
-
-### Trajectory Computation
-
-For smooth gate animation, the trajectory through 3D space is computed via eigendecomposition of the gate matrix:
-
-```
-U = V D V^{-1}
-|psi(t)> = V D^t V^{-1} |psi(0)>     for t in [0, 1]
-```
-
-This traces a smooth curve from the pre-gate state to the post-gate state. SVD of the trajectory points yields a best-fit plane, whose normal orients the gate disc.
-
-### Mode 1: Amplitude Cube (`--amp`, default)
-
-- 8 vertex spheres, radius proportional to `|amplitude|`
-- During the GHZ build-up, amplitude spreads from `|000>` to `|000>` and `|111>` equally
-- Green/red disc appears during each gate to indicate local vs. entangling
-
-### Mode 2: State-Point Dive (`--dive`)
-
-- Single blue sphere tracks the expectation-value position
-- Dives from the `|000>` corner to the cube center as entanglement grows
-- Small grey spheres mark the 8 vertices for reference
-- Trail mesh shows the full trajectory
-- Console reports linear entropy at each gate step
-
-### Run
-
-```bash
-uv run python -m morphis.examples.quantum.entanglement_cube          # amplitude mode
-uv run python -m morphis.examples.quantum.entanglement_cube --dive   # state-point dive
-```
-
----
-
 ## Entanglement -- Toroid (2 Qubits)
 
 **Module:** `morphis.examples.quantum.entanglement_toroid`
@@ -612,6 +522,5 @@ uv run python -m morphis.examples.quantum.qpe_cube --leaky --phase    # both fla
 | Grover Hypercube | `grover_hypercube` | 6 | Grover | 6D -> 3D projection | -- |
 | Grover Interference | `grover_interference` | 2-4 | Grover | 2D heightfield ripples | `--qubits`, `--marked` |
 | Hopf Fibration | `hopf_fibration` | 1 | Grover / general | S³ → R³ fiber circles | `--fibers`, `--gate`, `--weave` |
-| Entanglement Cube | `entanglement_cube` | 3 | GHZ | 3D cube | `--amp`, `--dive` |
 | Entanglement Toroid | `entanglement_toroid` | 2 | Bell | Annular toroid | `--bell`, `--sweep` |
 | QPE Cube | `qpe_cube` | 4 | QPE | 3D cube + phase color | `--exact`, `--leaky`, `--both`, `--phase` |
