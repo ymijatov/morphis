@@ -1,6 +1,6 @@
 # Quantum Examples
 
-Eight visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
+Seven visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
 
 All examples run from the project root:
 
@@ -17,10 +17,9 @@ uv run python -m morphis.examples.quantum.<module_name> [flags]
 3. [Grover's Search — Hypercube Amplitude](#grovers-search--hypercube-amplitude)
 4. [Grover's Search — Interference Ripples](#grovers-search--interference-ripples)
 5. [Hopf Fibration — Where Phase Lives](#hopf-fibration--where-phase-lives)
-6. [Measurement as Shadow](#measurement-as-shadow)
-7. [Entanglement — Cube (3 Qubits)](#entanglement--cube-3-qubits)
-8. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
-9. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
+6. [Entanglement — Cube (3 Qubits)](#entanglement--cube-3-qubits)
+7. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
+8. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
 
 ---
 
@@ -38,7 +37,6 @@ Every _n_-qubit state lives in a 2^_n_-dimensional complex vector space. Direct 
 | Annular toroid | Qubit angles -> torus angles, entanglement -> radial depth | `entanglement_toroid` |
 | Interference heightfield | Amplitudes as superposed ripples on a 2D surface | `grover_interference` |
 | Hopf fibration (S³ → S²) | Phase as fiber circles, linking as topology | `hopf_fibration` |
-| Shadow projection | Measurement basis as viewing angle, probabilities as shadows | `measurement_shadow` |
 
 ### Visual Encoding
 
@@ -309,53 +307,6 @@ Shows 20 fibers at 5 latitudes (north pole, θ = π/4, equator, θ = 3π/4, sout
 uv run python -m morphis.examples.quantum.hopf_fibration                # fibers over great circle
 uv run python -m morphis.examples.quantum.hopf_fibration --gate         # H→Z→H with fiber evolution
 uv run python -m morphis.examples.quantum.hopf_fibration --weave        # full 20-fiber weave
-```
-
----
-
-## Measurement as Shadow
-
-**Module:** `morphis.examples.quantum.measurement_shadow`
-
-### Concept
-
-A quantum state is a 3D object (the Bloch vector). Measurement is shining a light from one direction and looking at the shadow. Different measurement bases = different light directions = different shadows from the *same* object.
-
-This replaces "wavefunction collapse" with something tangible: you're projecting a 3D object onto a 2D plane. The "weirdness" is just that different projection directions give genuinely different views, and you can only project from one direction at a time.
-
-### The Math
-
-For a single qubit with Bloch vector `v = (x, y, z)`:
-
-| Measurement basis | Light direction | Probabilities |
-|-------------------|-----------------|---------------|
-| Z (⎪0⟩/⎪1⟩) | Along z-axis | `P(⎪0⟩) = (1+z)/2`, `P(⎪1⟩) = (1−z)/2` |
-| X (⎪+⟩/⎪−⟩) | Along x-axis | `P(⎪+⟩) = (1+x)/2`, `P(⎪−⟩) = (1−x)/2` |
-| Y (⎪i⟩/⎪−i⟩) | Along y-axis | `P(⎪i⟩) = (1+y)/2`, `P(⎪−i⟩) = (1−y)/2` |
-
-The shadow (projection onto the perpendicular plane) shows what you'd "see" from that angle.
-
-### Mode 1: Rotating Basis (`--rotate`, default)
-
-The measurement axis rotates smoothly around the XZ plane. The shadow of the Bloch vector on the floor plane slides and stretches as the projection angle changes. When the light is aligned with the state → shadow collapses to a point (certainty). When perpendicular → shadow is largest (maximum uncertainty).
-
-### Mode 2: Three Bases (`--bases`)
-
-Shows Z, X, and Y measurement shadows sequentially, with smooth transitions between them. Probability bars (P+ and P−) update to show the distribution in each basis.
-
-### Visualization
-
-- Bloch sphere wireframe with axis markers (|0⟩, |1⟩, |+⟩, |−⟩, |i⟩, |−i⟩)
-- Gold state vector (arrow from origin to Bloch point)
-- Light direction indicator (warm sphere orbiting the Bloch sphere)
-- Shadow point on the floor plane with projection line
-- Probability bar spheres showing P(+) and P(−) for current basis
-
-### Run
-
-```bash
-uv run python -m morphis.examples.quantum.measurement_shadow               # rotating basis
-uv run python -m morphis.examples.quantum.measurement_shadow --bases        # Z, X, Y sequentially
 ```
 
 ---
@@ -661,7 +612,6 @@ uv run python -m morphis.examples.quantum.qpe_cube --leaky --phase    # both fla
 | Grover Hypercube | `grover_hypercube` | 6 | Grover | 6D -> 3D projection | -- |
 | Grover Interference | `grover_interference` | 2-4 | Grover | 2D heightfield ripples | `--qubits`, `--marked` |
 | Hopf Fibration | `hopf_fibration` | 1 | Grover / general | S³ → R³ fiber circles | `--fibers`, `--gate`, `--weave` |
-| Measurement Shadow | `measurement_shadow` | 1 | Measurement | Bloch vector shadow projection | `--rotate`, `--bases` |
 | Entanglement Cube | `entanglement_cube` | 3 | GHZ | 3D cube | `--amp`, `--dive` |
 | Entanglement Toroid | `entanglement_toroid` | 2 | Bell | Annular toroid | `--bell`, `--sweep` |
 | QPE Cube | `qpe_cube` | 4 | QPE | 3D cube + phase color | `--exact`, `--leaky`, `--both`, `--phase` |
