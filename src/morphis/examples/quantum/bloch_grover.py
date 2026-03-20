@@ -24,12 +24,11 @@ Bloch sphere mapping:
 Run: uv run python -m morphis.examples.quantum.bloch_grover
 """
 
-from numpy import array, asarray, cos, diff, pi, sin
+from numpy import diff, pi
 
 from morphis.elements import Frame, basis_vectors, euclidean_metric
-from morphis.elements.surface import Surface
-from morphis.elements.vector import Vector
 from morphis.operations import unit
+from morphis.quantum import create_sphere
 from morphis.transforms import rotor
 from morphis.utils.easing import ease_in_out_cubic
 from morphis.visuals import SMALL_SQUARE, Scene
@@ -74,48 +73,6 @@ def capture_frames(scene, t: float, duration: float) -> float:
         scene.capture(t)
         t += dt
     return t
-
-
-# =============================================================================
-# Sphere Surface
-# =============================================================================
-
-
-def create_bloch_sphere() -> Surface:
-    """
-    Create a unit sphere as a Morphis Surface.
-
-    UV sphere with triangular faces for rendering as the
-    semi-transparent Bloch sphere.
-    """
-    n_phi = 32
-    n_theta = 24
-
-    verts = []
-    for i in range(n_theta + 1):
-        theta = pi * i / n_theta
-        for j in range(n_phi):
-            phi = 2 * pi * j / n_phi
-            verts.append([sin(theta) * cos(phi), sin(theta) * sin(phi), cos(theta)])
-
-    verts = array(verts, dtype=float)
-
-    face_list = []
-    for i in range(n_theta):
-        for j in range(n_phi):
-            j_next = (j + 1) % n_phi
-            v0 = i * n_phi + j
-            v1 = i * n_phi + j_next
-            v2 = (i + 1) * n_phi + j
-            v3 = (i + 1) * n_phi + j_next
-            face_list.extend([3, v0, v1, v2])
-            face_list.extend([3, v1, v3, v2])
-
-    g = euclidean_metric(3)
-    vertices = Vector(verts, grade=1, metric=g)
-    faces = asarray(face_list, dtype=int)
-
-    return Surface(vertices=vertices, faces=faces)
 
 
 # =============================================================================
@@ -167,7 +124,7 @@ def create_scene():
     # Visual elements
     # =========================================================================
 
-    sphere = create_bloch_sphere()
+    sphere = create_sphere((0, 0, 0), 1.0, n_phi=32, n_theta=24)
     state = Frame(e3 * 1.0)  # |0⟩ = north pole
 
     # Reference axes

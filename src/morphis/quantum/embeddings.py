@@ -1,0 +1,361 @@
+"""
+Geometric embeddings for quantum state visualization.
+
+Maps quantum state vectors to 3D coordinates for different visualization
+geometries: Bloch sphere (1-qubit), hypercube (n-qubit), cube (3-qubit
+entanglement), and toroid (2-qubit entanglement).
+
+The toroidal embedding implements the state-space model from:
+
+    Bley, Neilson & Castaneda, "The Two-Qubit Singlet/Triplet: Toroidal
+    State Spaces and Geometry," arXiv:2212.03448 (2022).
+    https://arxiv.org/abs/2212.03448
+"""
+
+from numpy import (
+    abs as np_abs,
+    arccos,
+    arcsin,
+    array,
+    cos,
+    pi,
+    sin,
+    sqrt,
+    zeros,
+)
+
+
+# =============================================================================
+# Toroidal embedding (2-qubit)
+# =============================================================================
+
+# Toroid geometry constants (from the paper's parametrization)
+R_MAJOR = 1.2  # Distance from torus center to tube center
+R_TUBE_OUTER = 0.45  # Outer surface tube radius (|s| = ½)
+R_TUBE_INNER = 0.12  # Inner surface tube radius (|s| = ½)
+R_TUBE_SEP = 0.285  # Separable shell tube radius (s = 0)
+
+
+def entanglement_s(state):
+    """
+    Compute entanglement parameter s = Re(αδ* − βγ*).
+
+    For |ψ⟩ = α|00⟩ + β|01⟩ + γ|10⟩ + δ|11⟩, the parameter s determines
+    radial position in the toroid. Key identity: r² + |s|² = (½)².
+
+    Ref: Bley, Neilson & Castaneda (arXiv:2212.03448), Section 3.
+    """
+    a, b, g, d = state
+    return (a * d.conj() - b * g.conj()).real
+
+
+def concurrence(state):
+    """Compute concurrence C = 2|αδ − βγ| for a 2-qubit pure state."""
+    return 2 * abs(entanglement_s(state))
+
+
+def state_to_toroid(state):
+    """
+    Map a 2-qubit state to 3D coordinates on the toroid.
+
+    Embedding from Bley, Neilson & Castaneda (arXiv:2212.03448):
+        θ₁: qubit 1 Bloch circle angle → tube cross-section angle
+        θ₂: qubit 2 Bloch circle angle → major axis angle
+        s:  entanglement parameter αδ − βγ → radial depth
+
+    Three concentric shells:
+        Outer (s = +½): maximally entangled, torus knot orbits
+        Separable (s = 0): product states
+        Inner (s = −½): maximally entangled, torus knot orbits
+
+    Args:
+        state: 4-element complex vector [α, β, γ, δ].
+
+    Returns:
+        3D array [x, y, z] on the toroid.
+    """
+    probs = np_abs(array(state)) ** 2
+
+    # Qubit 1: P(q1=0) = |α|² + |β|²
+    p0_q1 = probs[0] + probs[1]
+    # Qubit 2: P(q2=0) = |α|² + |γ|²
+    p0_q2 = probs[0] + probs[2]
+
+    # Bloch circle angles
+    cos_t1 = max(-1.0, min(1.0, 2 * p0_q1 - 1))
+    cos_t2 = max(-1.0, min(1.0, 2 * p0_q2 - 1))
+    theta1 = arccos(cos_t1)
+    theta2 = arccos(cos_t2)
+
+    s = entanglement_s(state)
+
+    # Map s to tube radius
+    r_tube = R_TUBE_SEP + 2 * s * (R_TUBE_OUTER - R_TUBE_INNER)
+
+    x = (R_MAJOR + r_tube * cos(theta1)) * cos(theta2)
+    y = (R_MAJOR + r_tube * cos(theta1)) * sin(theta2)
+    z = r_tube * sin(theta1)
+
+    return array([x, y, z])
+
+
+def toroid_params_str(state):
+    """Return formatted string of toroidal parameters for a state."""
+    probs = np_abs(array(state)) ** 2
+    p0_q1 = probs[0] + probs[1]
+    p0_q2 = probs[0] + probs[2]
+    cos_t1 = max(-1.0, min(1.0, 2 * p0_q1 - 1))
+    cos_t2 = max(-1.0, min(1.0, 2 * p0_q2 - 1))
+    theta1 = arccos(cos_t1)
+    theta2 = arccos(cos_t2)
+    s = entanglement_s(state)
+    return f"θ₁={theta1:.2f}, θ₂={theta2:.2f}, s={s:+.3f}"
+
+
+def create_torus_surface(r_tube, n_tube=36, n_axis=48):
+    """
+    Create a torus Surface at a given tube radius.
+
+    Args:
+        r_tube: Tube cross-section radius.
+        n_tube: Segments around tube.
+        n_axis: Segments around major axis.
+
+    Returns:
+        Surface mesh for the torus.
+    """
+    from morphis.elements import euclidean_metric
+    from morphis.elements.surface import Surface
+    from morphis.elements.vector import Vector
+
+    verts = []
+    for j in range(n_axis):
+        phi = 2 * pi * j / n_axis
+        for i in range(n_tube):
+            theta = 2 * pi * i / n_tube
+            x = (R_MAJOR + r_tube * cos(theta)) * cos(phi)
+            y = (R_MAJOR + r_tube * cos(theta)) * sin(phi)
+            z = r_tube * sin(theta)
+            verts.append([x, y, z])
+
+    verts = array(verts, dtype=float)
+
+    faces = []
+    for j in range(n_axis):
+        j_next = (j + 1) % n_axis
+        for i in range(n_tube):
+            i_next = (i + 1) % n_tube
+            v0 = j * n_tube + i
+            v1 = j * n_tube + i_next
+            v2 = j_next * n_tube + i
+            v3 = j_next * n_tube + i_next
+            faces.extend([3, v0, v1, v2])
+            faces.extend([3, v1, v3, v2])
+
+    g = euclidean_metric(3)
+    vertices = Vector(array(verts, dtype=float), grade=1, metric=g)
+    face_array = array(faces, dtype=int)
+
+    return Surface(vertices=vertices, faces=face_array)
+
+
+def create_torus_knot(s_value, n_points=256):
+    """
+    Create a (1,1) torus knot on the toroid at given s value.
+
+    Maximally entangled states trace (1,1) torus knots — closed loops
+    that wind once around both angular directions. These correspond to
+    the Bell state family parametrized by ξ where θ₁ = θ₂ = ξ.
+
+    Ref: Bley, Neilson & Castaneda (arXiv:2212.03448), Section 4.
+
+    Args:
+        s_value: Entanglement parameter (±0.5 for maximally entangled).
+        n_points: Curve resolution.
+
+    Returns:
+        Array of shape (n_points+1, 3).
+    """
+    r_tube = R_TUBE_SEP + 2 * s_value * (R_TUBE_OUTER - R_TUBE_INNER)
+
+    points = []
+    for i in range(n_points + 1):
+        xi = 2 * pi * i / n_points
+        x = (R_MAJOR + r_tube * cos(xi)) * cos(xi)
+        y = (R_MAJOR + r_tube * cos(xi)) * sin(xi)
+        z = r_tube * sin(xi)
+        points.append([x, y, z])
+
+    return array(points, dtype=float)
+
+
+# =============================================================================
+# Cube embedding (3-qubit entanglement)
+# =============================================================================
+
+
+def state_to_cube(state, scale=0.6):
+    """
+    Map a 3-qubit state to 3D coordinates via qubit expectation values.
+
+    X = <Z₁> · scale, Y = <Z₂> · scale, Z = <Z₃> · scale
+
+    Separable states live on the cube surface.
+    Entangled states are pulled toward the interior.
+    GHZ = (|000⟩ + |111⟩)/√2 maps to the cube center (0,0,0).
+
+    Args:
+        state: 8-element complex vector.
+        scale: Cube half-edge length.
+
+    Returns:
+        3D array [x, y, z].
+    """
+    probs = np_abs(array(state)) ** 2
+
+    # <Z1> = P(q0=0) - P(q0=1)
+    z1 = sum(probs[:4]) - sum(probs[4:])
+    # <Z2> = P(q1=0) - P(q1=1)
+    z2 = (probs[0] + probs[1] + probs[4] + probs[5]) - (probs[2] + probs[3] + probs[6] + probs[7])
+    # <Z3> = P(q2=0) - P(q2=1)
+    z3 = (probs[0] + probs[2] + probs[4] + probs[6]) - (probs[1] + probs[3] + probs[5] + probs[7])
+
+    return array([z1 * scale, z2 * scale, z3 * scale])
+
+
+def linear_entropy(state):
+    """
+    Compute linear entropy S_L = 2(1 − Tr(ρ₁²)).
+
+    Traces out qubits 1,2 to get the reduced density matrix of qubit 0.
+    """
+    from numpy import trace
+
+    psi = array(state).reshape(2, 4)
+    rho1 = psi @ psi.conj().T
+    return 2 * (1 - trace(rho1 @ rho1).real)
+
+
+def cube_vertices(scale=0.6):
+    """
+    Generate 8 cube vertex positions and labels for 3-qubit states.
+
+    Returns:
+        Tuple of (positions, labels) where positions is a list of
+        (x, y, z) tuples and labels is a list of strings like "|000⟩".
+    """
+    positions = []
+    labels = []
+    for i in range(8):
+        q0 = (i >> 2) & 1
+        q1 = (i >> 1) & 1
+        q2 = i & 1
+        x = scale if q0 == 0 else -scale
+        y = scale if q1 == 0 else -scale
+        z = scale if q2 == 0 else -scale
+        positions.append((x, y, z))
+        labels.append(f"|{q0}{q1}{q2}>")
+    return positions, labels
+
+
+def cube_edges():
+    """Generate 12 cube edges (vertex pairs differing by 1 bit)."""
+    edges = []
+    for i in range(8):
+        for bit in range(3):
+            j = i ^ (1 << bit)
+            if i < j:
+                edges.append((i, j))
+    return edges
+
+
+# =============================================================================
+# Hypercube embedding (n-qubit)
+# =============================================================================
+
+
+def hypercube_vertices_3d(n_qubits=6, scale=0.5):
+    """
+    Project 2^n vertices of an n-dimensional hypercube to 3D.
+
+    Uses oblique projection with axes chosen to minimize visual overlap.
+
+    Args:
+        n_qubits: Number of qubits (dimensions).
+        scale: Displacement scale per dimension.
+
+    Returns:
+        List of (x, y, z) positions for all 2^n vertices.
+    """
+    # Projection axes — spread around 3D to minimize overlap
+    axes = [
+        array([1.0, 0.0, 0.0]),
+        array([0.7, 0.7, 0.0]),
+        array([0.0, 1.0, 0.0]),
+        array([-0.5, 0.7, 0.5]),
+        array([-0.7, 0.0, 0.7]),
+        array([-0.3, -0.5, 1.0]),
+    ]
+
+    n_states = 2**n_qubits
+    positions = []
+    for i in range(n_states):
+        bits = format(i, f"0{n_qubits}b")
+        pos = zeros(3)
+        for bit_idx, bit in enumerate(bits):
+            if bit == "1" and bit_idx < len(axes):
+                pos += axes[bit_idx] * scale
+        positions.append(tuple(pos))
+
+    # Center at origin
+    center = zeros(3)
+    for p in positions:
+        center += array(p)
+    center /= n_states
+
+    return [(p[0] - center[0], p[1] - center[1], p[2] - center[2]) for p in positions]
+
+
+def hypercube_edges(n_qubits=6):
+    """Generate edges of an n-dimensional hypercube (vertices differing by 1 bit)."""
+    n_states = 2**n_qubits
+    edges = []
+    for i in range(n_states):
+        for bit in range(n_qubits):
+            j = i ^ (1 << bit)
+            if i < j:
+                edges.append((i, j))
+    return edges
+
+
+# =============================================================================
+# Grover amplitude calculation
+# =============================================================================
+
+
+def grover_amplitudes(n_states, m_marked, valid_indices, k):
+    """
+    Compute amplitudes after k Grover iterations (closed-form).
+
+    Args:
+        n_states: Total number of states N.
+        m_marked: Number of marked states M.
+        valid_indices: Set of marked state indices.
+        k: Number of Grover iterations.
+
+    Returns:
+        List of amplitudes for all states.
+    """
+    theta = arcsin(sqrt(m_marked / n_states))
+    angle = (2 * k + 1) * theta
+
+    amp_marked = sin(angle) / sqrt(m_marked)
+    amp_unmarked = cos(angle) / sqrt(n_states - m_marked)
+
+    return [amp_marked if i in valid_indices else amp_unmarked for i in range(n_states)]
+
+
+def grover_amplitudes_mid_oracle(n_states, m_marked, valid_indices, k):
+    """Amplitudes after k iterations + oracle (marked states negated)."""
+    amps = grover_amplitudes(n_states, m_marked, valid_indices, k)
+    return [-a if i in valid_indices else a for i, a in enumerate(amps)]
