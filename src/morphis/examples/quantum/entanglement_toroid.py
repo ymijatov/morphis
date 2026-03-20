@@ -43,18 +43,15 @@ from numpy import (
 
 from morphis.quantum import (
     I2,
+    Choreography,
     H,
-    compute_trajectory,
     concurrence,
-    create_disc_mesh,
     create_sphere,
     create_torus_knot,
     create_torus_surface,
     create_trail_mesh,
-    fit_gate_plane,
     state_to_toroid,
     toroid_params_str,
-    update_sphere,
 )
 from morphis.quantum.embeddings import (
     R_TUBE_INNER,
@@ -62,7 +59,6 @@ from morphis.quantum.embeddings import (
     R_TUBE_SEP,
     entanglement_s,
 )
-from morphis.utils.easing import ease_in_out_cubic
 from morphis.visuals import LARGE_SQUARE, Scene
 
 
@@ -72,13 +68,11 @@ from morphis.visuals import LARGE_SQUARE, Scene
 
 FRAME_RATE = 60
 
-# Timing — Bell mode
+# Timing
 DURATION_FADE_IN = 2.0
 DURATION_GATE = 2.5
 PAUSE_GATE = 1.0
 HOLD_FINAL = 4.0
-
-# Timing — Sweep mode
 SWEEP_DURATION = 10.0
 
 # Colors
@@ -88,8 +82,6 @@ COLOR_INNER = (0.85, 0.4, 0.3)  # Inner surface — warm red
 COLOR_SEPARABLE = (0.3, 0.7, 0.4)  # Separable shell — green
 COLOR_KNOT = (0.85, 0.3, 0.6)  # Torus knot — magenta
 COLOR_TRAIL = (0.7, 0.65, 0.3)  # Trail — muted gold
-COLOR_DISC_LOCAL = (0.3, 0.75, 0.35)  # Local gate disc — green
-COLOR_DISC_ENTANGLING = (0.85, 0.25, 0.2)  # Entangling gate disc — red
 
 
 # =============================================================================
@@ -120,6 +112,43 @@ def cry_gate(theta):
 
 
 # =============================================================================
+# Shared scene setup
+# =============================================================================
+
+
+def _setup_toroid_scene():
+    """Create the base toroid scene with shells, knot, and lighting."""
+    outer_torus = create_torus_surface(R_TUBE_OUTER)
+    inner_torus = create_torus_surface(R_TUBE_INNER)
+    separable_torus = create_torus_surface(R_TUBE_SEP)
+
+    knot_points = create_torus_knot(s_value=+0.5)
+    knot_trail = create_trail_mesh(knot_points, width=0.012)
+
+    scene = Scene(
+        frame_rate=FRAME_RATE,
+        theme="obsidian",
+        size=LARGE_SQUARE,
+        show_basis=False,
+    )
+
+    scene.add(outer_torus, color=COLOR_OUTER, opacity=0.08, smooth_shading=True, show_edges=False)
+    scene.add(inner_torus, color=COLOR_INNER, opacity=0.08, smooth_shading=True, show_edges=False)
+    scene.add(separable_torus, color=COLOR_SEPARABLE, opacity=0.12, smooth_shading=True, show_edges=False)
+    scene.add(knot_trail, color=COLOR_KNOT, opacity=0.5)
+
+    scene.add_light(position=(5, -5, 4), intensity=0.8, directional=True)
+    scene.add_light(position=(-3, 3, 2), intensity=0.3, directional=True)
+
+    scene.camera(
+        position=(4.5, -3.0, 3.5),
+        focal_point=(0, 0, 0),
+    )
+
+    return scene
+
+
+# =============================================================================
 # Scene — Bell Round Trip
 # =============================================================================
 
@@ -146,18 +175,6 @@ def create_bell_scene():
         ("H⊗I", HI, False),
     ]
 
-    # Compute states and trajectories
-    states = [state_00]
-    trajectories = []
-    plane_infos = []
-
-    for _name, gate, is_ent in gates:
-        traj = compute_trajectory(states[-1], gate, state_to_toroid)
-        trajectories.append(traj)
-        center, normal, _ = fit_gate_plane(traj)
-        plane_infos.append((center, normal, is_ent))
-        states.append(gate @ states[-1])
-
     # Console output
     print()
     print("2-Qubit Entanglement — Toroidal Visualization")
@@ -173,6 +190,8 @@ def create_bell_scene():
     print("  Inner surface (red):    maximally entangled, s = −½")
     print()
 
+    # Precompute states for console output
+    state = state_00.copy()
     labels = ["|00⟩ → |+0⟩", "|+0⟩ → |Φ+⟩", "|Φ+⟩ → |+0⟩", "|+0⟩ → |00⟩"]
     descs = [
         "local (separable shell)",
@@ -180,101 +199,34 @@ def create_bell_scene():
         "disentangling (→ shell)",
         "local (separable shell)",
     ]
-    for i, (name, _, _) in enumerate(gates):
-        c_val = concurrence(states[i + 1])
-        params = toroid_params_str(states[i + 1])
+    for i, (name, gate, _) in enumerate(gates):
+        state = gate @ state
+        c_val = concurrence(state)
+        params = toroid_params_str(state)
         print(f"  {name}:  {labels[i]:16s} {descs[i]:32s}")
         print(f"          {params}  C = {c_val:.2f}")
-
     print()
 
-    # =========================================================================
-    # Create visual elements
-    # =========================================================================
-
-    outer_torus = create_torus_surface(R_TUBE_OUTER)
-    inner_torus = create_torus_surface(R_TUBE_INNER)
-    separable_torus = create_torus_surface(R_TUBE_SEP)
-
-    knot_points = create_torus_knot(s_value=+0.5)
-    knot_trail = create_trail_mesh(knot_points, width=0.012)
-
+    # Create scene and state sphere
+    scene = _setup_toroid_scene()
     start_pos = state_to_toroid(state_00)
     state_sphere = create_sphere(tuple(start_pos), 0.06)
-
-    # =========================================================================
-    # Scene setup
-    # =========================================================================
-
-    scene = Scene(
-        frame_rate=FRAME_RATE,
-        theme="obsidian",
-        size=LARGE_SQUARE,
-        show_basis=False,
-    )
-
-    scene.add(outer_torus, color=COLOR_OUTER, opacity=0.08, smooth_shading=True, show_edges=False)
-    scene.add(inner_torus, color=COLOR_INNER, opacity=0.08, smooth_shading=True, show_edges=False)
-    scene.add(separable_torus, color=COLOR_SEPARABLE, opacity=0.12, smooth_shading=True, show_edges=False)
-
-    scene.add(knot_trail, color=COLOR_KNOT, opacity=0.5)
     scene.add(state_sphere, color=COLOR_STATE, opacity=0.9)
 
-    scene.add_light(position=(5, -5, 4), intensity=0.8, directional=True)
-    scene.add_light(position=(-3, 3, 2), intensity=0.3, directional=True)
-
-    scene.camera(
-        position=(4.5, -3.0, 3.5),
-        focal_point=(0, 0, 0),
+    # Animate using Choreography
+    ch = Choreography(scene, frame_rate=FRAME_RATE)
+    ch.fade_in(DURATION_FADE_IN)
+    ch.animate_gate_sequence(
+        gates=gates,
+        initial_state=state_00,
+        embedding_fn=state_to_toroid,
+        state_sphere=state_sphere,
+        sphere_radius=0.06,
+        gate_duration=DURATION_GATE,
+        pause_duration=PAUSE_GATE,
+        trail_color=COLOR_TRAIL,
     )
-
-    # =========================================================================
-    # Animation
-    # =========================================================================
-
-    t = 0.0
-    dt = 1.0 / FRAME_RATE
-
-    # Fade in
-    for _ in range(int(DURATION_FADE_IN * FRAME_RATE)):
-        scene.capture(t)
-        t += dt
-
-    # Animate each gate
-    for gate_idx, (_name, _gate, is_ent) in enumerate(gates):
-        traj = trajectories[gate_idx]
-        center, normal, _ = plane_infos[gate_idx]
-
-        disc_color = COLOR_DISC_ENTANGLING if is_ent else COLOR_DISC_LOCAL
-        disc = create_disc_mesh(center, normal, radius=0.5)
-        disc_id = scene.add(disc, color=disc_color, opacity=0.2)
-
-        trail = create_trail_mesh(traj)
-        trail_id = scene.add(trail, color=COLOR_TRAIL, opacity=0.4)
-
-        n_frames = int(DURATION_GATE * FRAME_RATE)
-        for frame in range(n_frames):
-            progress = ease_in_out_cubic((frame + 1) / n_frames)
-
-            traj_idx = int(progress * (len(traj) - 1))
-            traj_idx = min(traj_idx, len(traj) - 1)
-            pos = traj[traj_idx]
-
-            update_sphere(state_sphere, tuple(pos), 0.06)
-            scene.capture(t)
-            t += dt
-
-        for _ in range(int(PAUSE_GATE * FRAME_RATE)):
-            scene.capture(t)
-            t += dt
-
-        scene.remove(disc_id)
-        scene.remove(trail_id)
-
-    # Hold final state
-    for _ in range(int(HOLD_FINAL * FRAME_RATE)):
-        scene.capture(t)
-        t += dt
+    ch.hold(HOLD_FINAL)
 
     return scene
 
@@ -341,79 +293,26 @@ def create_sweep_scene():
         print(f"  θ = {theta_val / pi:.1f}π ({label:14s}): s = {s_val:+.3f}, C = {c_val:.2f}")
     print()
 
-    # =========================================================================
-    # Create visual elements
-    # =========================================================================
-
-    outer_torus = create_torus_surface(R_TUBE_OUTER)
-    inner_torus = create_torus_surface(R_TUBE_INNER)
-    separable_torus = create_torus_surface(R_TUBE_SEP)
-
-    knot_points = create_torus_knot(s_value=+0.5)
-    knot_trail = create_trail_mesh(knot_points, width=0.012)
+    # Create scene and visual elements
+    scene = _setup_toroid_scene()
 
     sweep_trail = create_trail_mesh(sweep_positions, width=0.006)
+    scene.add(sweep_trail, color=COLOR_TRAIL, opacity=0.25)
 
     start_pos = sweep_positions[0]
     state_sphere = create_sphere(tuple(start_pos), 0.06)
-
-    # =========================================================================
-    # Scene setup
-    # =========================================================================
-
-    scene = Scene(
-        frame_rate=FRAME_RATE,
-        theme="obsidian",
-        size=LARGE_SQUARE,
-        show_basis=False,
-    )
-
-    scene.add(outer_torus, color=COLOR_OUTER, opacity=0.08, smooth_shading=True, show_edges=False)
-    scene.add(inner_torus, color=COLOR_INNER, opacity=0.08, smooth_shading=True, show_edges=False)
-    scene.add(separable_torus, color=COLOR_SEPARABLE, opacity=0.12, smooth_shading=True, show_edges=False)
-
-    scene.add(knot_trail, color=COLOR_KNOT, opacity=0.5)
-    scene.add(sweep_trail, color=COLOR_TRAIL, opacity=0.25)
-
     scene.add(state_sphere, color=COLOR_STATE, opacity=0.9)
 
-    scene.add_light(position=(5, -5, 4), intensity=0.8, directional=True)
-    scene.add_light(position=(-3, 3, 2), intensity=0.3, directional=True)
-
-    scene.camera(
-        position=(4.5, -3.0, 3.5),
-        focal_point=(0, 0, 0),
+    # Animate using Choreography
+    ch = Choreography(scene, frame_rate=FRAME_RATE)
+    ch.fade_in(DURATION_FADE_IN)
+    ch.animate_sphere_sweep(
+        sweep_positions,
+        state_sphere=state_sphere,
+        sphere_radius=0.06,
+        duration=SWEEP_DURATION,
     )
-
-    # =========================================================================
-    # Animation
-    # =========================================================================
-
-    t = 0.0
-    dt = 1.0 / FRAME_RATE
-
-    # Fade in
-    for _ in range(int(DURATION_FADE_IN * FRAME_RATE)):
-        scene.capture(t)
-        t += dt
-
-    # Sweep animation
-    n_frames = int(SWEEP_DURATION * FRAME_RATE)
-    for frame in range(n_frames):
-        progress = ease_in_out_cubic((frame + 1) / n_frames)
-        idx = int(progress * (n_sweep - 1))
-        idx = min(idx, n_sweep - 1)
-
-        pos = sweep_positions[idx]
-        update_sphere(state_sphere, tuple(pos), 0.06)
-
-        scene.capture(t)
-        t += dt
-
-    # Hold final
-    for _ in range(int(HOLD_FINAL * FRAME_RATE)):
-        scene.capture(t)
-        t += dt
+    ch.hold(HOLD_FINAL)
 
     return scene
 

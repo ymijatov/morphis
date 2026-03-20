@@ -14,10 +14,12 @@ The toroidal embedding implements the state-space model from:
 
 from numpy import (
     abs as np_abs,
+    angle as np_angle,
     arccos,
     arcsin,
     array,
     cos,
+    meshgrid,
     pi,
     sin,
     sqrt,
@@ -359,3 +361,144 @@ def grover_amplitudes_mid_oracle(n_states, m_marked, valid_indices, k):
     """Amplitudes after k iterations + oracle (marked states negated)."""
     amps = grover_amplitudes(n_states, m_marked, valid_indices, k)
     return [-a if i in valid_indices else a for i, a in enumerate(amps)]
+
+
+# =============================================================================
+# Interference / Ripple embedding
+# =============================================================================
+
+
+def interference_sources(n_qubits, scale=1.0):
+    """
+    Generate 2D source positions for computational basis states.
+
+    Arranges 2^n points on a circle of the given scale so each
+    basis state |i⟩ has a spatial origin from which its "ripple"
+    emanates. For small n the layout is a regular polygon; for
+    n ≥ 4 it uses a double-ring.
+
+    Args:
+        n_qubits: Number of qubits.
+        scale: Radius of the arrangement circle.
+
+    Returns:
+        Array of shape (2^n, 2) with (x, y) source positions.
+    """
+    n_states = 2**n_qubits
+    positions = zeros((n_states, 2))
+
+    if n_states <= 8:
+        # Single ring
+        for i in range(n_states):
+            angle = 2 * pi * i / n_states
+            positions[i] = [scale * cos(angle), scale * sin(angle)]
+    else:
+        # Double ring: first half on outer ring, second half on inner
+        half = n_states // 2
+        for i in range(half):
+            angle = 2 * pi * i / half
+            positions[i] = [scale * cos(angle), scale * sin(angle)]
+        for i in range(half, n_states):
+            angle = 2 * pi * (i - half) / (n_states - half)
+            positions[i] = [0.5 * scale * cos(angle), 0.5 * scale * sin(angle)]
+
+    return positions
+
+
+def interference_heights(state, sources, grid_x, grid_y, wavelength=0.5, damping=0.3):
+    """
+    Compute interference pattern as a 2D height field.
+
+    Each computational basis state |i⟩ emits a circular ripple from
+    its source position. The amplitude and phase of state[i] set the
+    ripple's strength and phase offset. Ripples interfere (superpose)
+    at every grid point.
+
+    This makes quantum interference *visible*: constructive interference
+    creates peaks, destructive interference creates flat regions.
+
+    The height at grid point (x, y) is::
+
+        z(x, y) = Re( Σᵢ  aᵢ · exp(i·(2π·rᵢ/λ + φᵢ)) / (1 + damping·rᵢ) )
+
+    where aᵢ = |state[i]|, φᵢ = arg(state[i]), rᵢ = distance to source i.
+
+    Args:
+        state: Complex state vector of length 2^n.
+        sources: Array (2^n, 2) of source positions from interference_sources.
+        grid_x: 1D array of x grid coordinates.
+        grid_y: 1D array of y grid coordinates.
+        wavelength: Spatial wavelength of the ripples.
+        damping: Spatial damping factor (higher = faster decay).
+
+    Returns:
+        2D array (len(grid_y), len(grid_x)) of height values.
+    """
+    state = array(state, dtype=complex)
+    amplitudes = np_abs(state)
+    phases = np_angle(state)
+
+    gx, gy = meshgrid(grid_x, grid_y)
+    heights = zeros(gx.shape)
+
+    k = 2 * pi / wavelength
+
+    for i in range(len(state)):
+        if amplitudes[i] < 1e-12:
+            continue
+
+        sx, sy = sources[i]
+        r = sqrt((gx - sx) ** 2 + (gy - sy) ** 2)
+
+        # Avoid division by zero at source
+        r_safe = r + 1e-6
+
+        # Ripple: amplitude × cos(kr + phase) / (1 + damping·r)
+        wave = amplitudes[i] * cos(k * r_safe + phases[i]) / (1 + damping * r_safe)
+        heights += wave
+
+    return heights
+
+
+def interference_heights_timed(state, sources, grid_x, grid_y, time, wavelength=0.5, damping=0.3, frequency=2.0):
+    """
+    Like interference_heights but with a time-dependent oscillation.
+
+    Adds a ``-ω·t`` term to the phase of each ripple, creating
+    animated expanding rings. Use this for the animated version.
+
+    Args:
+        state: Complex state vector.
+        sources: Source positions array.
+        grid_x: X grid coordinates.
+        grid_y: Y grid coordinates.
+        time: Current animation time.
+        wavelength: Spatial wavelength.
+        damping: Spatial damping factor.
+        frequency: Temporal oscillation frequency (Hz).
+
+    Returns:
+        2D array of height values.
+    """
+    state = array(state, dtype=complex)
+    amplitudes = np_abs(state)
+    phases = np_angle(state)
+
+    gx, gy = meshgrid(grid_x, grid_y)
+    heights = zeros(gx.shape)
+
+    k = 2 * pi / wavelength
+    omega = 2 * pi * frequency
+
+    for i in range(len(state)):
+        if amplitudes[i] < 1e-12:
+            continue
+
+        sx, sy = sources[i]
+        r = sqrt((gx - sx) ** 2 + (gy - sy) ** 2)
+        r_safe = r + 1e-6
+
+        wave = amplitudes[i] * cos(k * r_safe + phases[i] - omega * time) / (1 + damping * r_safe)
+        heights += wave
+
+    return heights

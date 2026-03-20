@@ -1,6 +1,6 @@
 # Quantum Examples
 
-Five visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
+Six visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
 
 All examples run from the project root:
 
@@ -15,9 +15,10 @@ uv run python -m morphis.examples.quantum.<module_name> [flags]
 1. [Methodology](#methodology)
 2. [Bloch Sphere — Grover's Search](#bloch-sphere--grovers-search)
 3. [Grover's Search — Hypercube Amplitude](#grovers-search--hypercube-amplitude)
-4. [Entanglement — Cube (3 Qubits)](#entanglement--cube-3-qubits)
-5. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
-6. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
+4. [Grover's Search — Interference Ripples](#grovers-search--interference-ripples)
+5. [Entanglement — Cube (3 Qubits)](#entanglement--cube-3-qubits)
+6. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
+7. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
 
 ---
 
@@ -33,6 +34,7 @@ Every _n_-qubit state lives in a 2^_n_-dimensional complex vector space. Direct 
 | Amplitude cube / hypercube | Per-basis-state amplitude at hypercube vertices | `grover_hypercube`, `entanglement_cube` (amp), `qpe_cube` |
 | Expectation-value point | State as a point in `<Z_1>, <Z_2>, ...` space | `entanglement_cube` (dive) |
 | Annular toroid | Qubit angles -> torus angles, entanglement -> radial depth | `entanglement_toroid` |
+| Interference heightfield | Amplitudes as superposed ripples on a 2D surface | `grover_interference` |
 
 ### Visual Encoding
 
@@ -197,6 +199,56 @@ Scale factor: 0.5. This produces a 3D point cloud where vertices are clustered b
 
 ```bash
 uv run python -m morphis.examples.quantum.grover_hypercube
+```
+
+---
+
+## Grover's Search -- Interference Ripples
+
+**Module:** `morphis.examples.quantum.grover_interference`
+
+### Concept
+
+Makes quantum interference *visible* by mapping it to physical wave superposition. Each computational basis state is a "source" that emits circular ripples on a 2D water-like surface. The height at any point is the superposition of all ripples — constructive interference creates peaks, destructive interference creates flat regions.
+
+This is perhaps the most intuitive quantum visualization: everyone understands water waves. When Grover's oracle phase-flips the marked state, its ripple inverts. The subsequent diffusion step creates a pattern where all ripples reinforce at the target — the amplitude literally rises as a visible peak.
+
+### Wave Equation
+
+The height at grid point `(x, y)` is:
+
+```
+z(x,y) = Re( Σᵢ  aᵢ · cos(k·rᵢ + φᵢ - ω·t) / (1 + d·rᵢ) )
+```
+
+where `aᵢ = |amplitude of state i|`, `φᵢ = arg(state[i])`, `rᵢ = distance to source i`, `k = 2π/λ` (wavenumber), `ω = 2πf` (temporal frequency), `d` = damping factor.
+
+### Source Layout
+
+Sources are arranged on a circle of radius 1.2. For `n ≤ 3` qubits, a single ring; for `n ≥ 4`, a double ring (inner/outer) to reduce visual crowding.
+
+### Animation Phases
+
+| Phase | Duration | What happens |
+|-------|----------|-------------|
+| Uniform | 3.0s | All sources ripple equally — flat interference pattern |
+| Oracle | 4.0s | Marked state's ripple inverts (phase flip) — visible disturbance |
+| Diffusion | 4.0s | Amplitudes redistribute — constructive interference builds peak at target |
+| Hold | 5.0s | Final amplified state with clear peak visible |
+
+### Visualization
+
+- 80×80 deformable heightfield surface (water blue, smooth shading)
+- Source marker spheres: green for unmarked, red for marked state
+- Time-dependent ripple animation (expanding rings)
+- Camera angled to show both surface shape and source positions
+
+### Run
+
+```bash
+uv run python -m morphis.examples.quantum.grover_interference              # 2 qubits (4 sources)
+uv run python -m morphis.examples.quantum.grover_interference --qubits 3   # 3 qubits (8 sources)
+uv run python -m morphis.examples.quantum.grover_interference -q 2 -m 0    # mark state |00⟩
 ```
 
 ---
@@ -500,6 +552,7 @@ uv run python -m morphis.examples.quantum.qpe_cube --leaky --phase    # both fla
 |---------|--------|--------|-----------|----------|-------|
 | Bloch Grover | `bloch_grover` | 1 | Grover | Bloch sphere | -- |
 | Grover Hypercube | `grover_hypercube` | 6 | Grover | 6D -> 3D projection | -- |
+| Grover Interference | `grover_interference` | 2-4 | Grover | 2D heightfield ripples | `--qubits`, `--marked` |
 | Entanglement Cube | `entanglement_cube` | 3 | GHZ | 3D cube | `--amp`, `--dive` |
 | Entanglement Toroid | `entanglement_toroid` | 2 | Bell | Annular toroid | `--bell`, `--sweep` |
 | QPE Cube | `qpe_cube` | 4 | QPE | 3D cube + phase color | `--exact`, `--leaky`, `--both`, `--phase` |
