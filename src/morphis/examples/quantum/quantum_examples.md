@@ -1,6 +1,6 @@
 # Quantum Examples
 
-Six visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
+Seven visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
 
 All examples run from the project root:
 
@@ -18,7 +18,8 @@ uv run python -m morphis.examples.quantum.<module_name> [flags]
 4. [Grover's Search — Hypercube Amplitude](#grovers-search--hypercube-amplitude)
 5. [Entanglement — Cube (3 Qubits)](#entanglement--cube-3-qubits)
 6. [Entanglement — Hypercube (2 Qubits)](#entanglement--hypercube-2-qubits)
-7. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
+7. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
+8. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
 
 ---
 
@@ -33,6 +34,7 @@ Every _n_-qubit state lives in a 2^_n_-dimensional complex vector space. Direct 
 | Bloch sphere | Full single-qubit state (amplitude + phase) | `grover_bloch_1q`, `grover_bloch_6q` |
 | Amplitude cube / hypercube | Per-basis-state amplitude at hypercube vertices | `grover_hypercube`, `entanglement_cube` (amp), `qpe_cube` |
 | Expectation-value point | State as a point in `<Z_1>, <Z_2>, ...` space | `entanglement_cube` (dive), `entanglement_hypercube` |
+| Annular toroid | Qubit angles → torus angles, entanglement → radial depth | `entanglement_toroid` |
 
 ### Visual Encoding
 
@@ -421,6 +423,78 @@ uv run python -m morphis.examples.quantum.entanglement_hypercube --sweep   # con
 
 ---
 
+## Entanglement -- Toroid (2 Qubits)
+
+**Module:** `morphis.examples.quantum.entanglement_toroid`
+
+### Concept
+
+Implements the geometric state-space model from Bley, Neilson & Castaneda (arXiv:2212.03448). While the hypercube example encodes entanglement as vertical height above a flat membrane, the toroid embeds the *full* reduced state-space geometry: each qubit's Bloch circle angle maps to one of the torus's two angular coordinates, and entanglement maps to radial depth within the annular volume.
+
+### Toroidal Embedding
+
+For a 2-qubit state `|ψ⟩ = α|00⟩ + β|01⟩ + γ|10⟩ + δ|11⟩`:
+
+```
+θ₁ = arccos(2·P(q1=0) - 1)   →  angle around tube cross-section
+θ₂ = arccos(2·P(q2=0) - 1)   →  angle around torus major axis
+s  = Re(αδ* - βγ*)            →  radial depth in annular volume
+```
+
+The key identity from the paper: `r² + |s|² = (½)²` links constituent qubit purity (`r`) with entanglement (`|s|`).
+
+### Toroid Structure
+
+The annular toroid has three concentric shells:
+
+| Shell | Tube radius | s value | States |
+|-------|-------------|---------|--------|
+| Outer surface (blue) | `R_outer = 0.45` | `s = +½` | Maximally entangled |
+| Separable shell (green) | `R_sep = 0.285` | `s = 0` | Product states |
+| Inner surface (red) | `R_inner = 0.12` | `s = -½` | Maximally entangled |
+
+### Torus Knots
+
+Maximally entangled states don't map to single points but to closed loops — (1,1) torus knots that wind once around both angular directions. A magenta knot on the outer surface shows where Bell states live.
+
+### Quantum Gates
+
+```
+HI   = H ⊗ I     -- Hadamard on qubit 1
+CNOT = |0⟩⟨0| ⊗ I + |1⟩⟨1| ⊗ X
+CRy(θ) = |0⟩⟨0| ⊗ I + |1⟩⟨1| ⊗ Ry(θ)
+```
+
+### Mode 1: Bell Round Trip (`--bell`, default)
+
+```
+|00⟩  --  H⊗I  --  CNOT  --  Bell state  --  CNOT  --  H⊗I  --  |00⟩
+```
+
+The state sphere starts on the separable shell (s = 0), slides along it during H⊗I, then lifts off and spirals outward through the annular volume to the outer surface (s = +½) during CNOT. The return journey reverses this path.
+
+### Mode 2: CRy Sweep (`--sweep`)
+
+Starting from `|+0⟩`, continuously apply `CRy(θ)` as `θ` sweeps `0 → 2π`. The concurrence traces `|sin(θ/2)|`, and the state sphere loops through the toroid volume, touching the maximally entangled outer surface at `θ = π` (Bell state).
+
+### Visualization
+
+- Three translucent torus shells (outer blue, separable green, inner red)
+- Magenta torus knot on outer surface marking maximally entangled states
+- Gold state sphere tracking current position
+- Green/red disc during gate application (local vs. entangling)
+- Trail mesh showing trajectory history
+- Camera at `(3.2, -2.2, 2.5)`
+
+### Run
+
+```bash
+uv run python -m morphis.examples.quantum.entanglement_toroid           # Bell round trip
+uv run python -m morphis.examples.quantum.entanglement_toroid --sweep   # continuous CRy sweep
+```
+
+---
+
 ## Quantum Phase Estimation -- Cube
 
 **Module:** `morphis.examples.quantum.qpe_cube`
@@ -564,4 +638,5 @@ uv run python -m morphis.examples.quantum.qpe_cube --leaky --phase    # both fla
 | Grover Hypercube | `grover_hypercube` | 6 | Grover | 6D -> 3D projection | -- |
 | Entanglement Cube | `entanglement_cube` | 3 | GHZ | 3D cube | `--amp`, `--dive` |
 | Entanglement Hypercube | `entanglement_hypercube` | 2 | Bell | 2D square + height | `--bell`, `--sweep` |
+| Entanglement Toroid | `entanglement_toroid` | 2 | Bell | Annular toroid | `--bell`, `--sweep` |
 | QPE Cube | `qpe_cube` | 4 | QPE | 3D cube + phase color | `--exact`, `--leaky`, `--both`, `--phase` |
