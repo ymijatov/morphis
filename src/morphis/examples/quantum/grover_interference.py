@@ -74,7 +74,7 @@ HEIGHT_SCALE = 0.6  # Visual amplification of wave height
 # Colors
 COLOR_SURFACE = (0.2, 0.5, 0.85)  # Water blue
 COLOR_SURFACE_PEAK = (0.95, 0.85, 0.2)  # Gold for peaks
-COLOR_SOURCES = (0.3, 0.7, 0.4)  # Green for source markers
+COLOR_SOURCES = (0.75, 0.6, 0.85)  # Soft lavender for unmarked sources
 COLOR_MARKED = (0.95, 0.3, 0.2)  # Red for marked state source
 
 
@@ -151,7 +151,8 @@ def create_scene(n_qubits=2, marked_index=None):
     source_spheres = []
     for i in range(n_states):
         sx, sy = sources[i]
-        s = create_sphere((sx, sy, 0.0), 0.04)
+        radius = 0.07 if i == marked_index else 0.045
+        s = create_sphere((sx, sy, 0.0), radius)
         source_spheres.append(s)
 
     # =========================================================================
@@ -175,14 +176,14 @@ def create_scene(n_qubits=2, marked_index=None):
 
     for i, s in enumerate(source_spheres):
         color = COLOR_MARKED if i == marked_index else COLOR_SOURCES
-        opacity = 0.9 if i == marked_index else 0.5
+        opacity = 0.95 if i == marked_index else 0.75
         scene.add(s, color=color, opacity=opacity)
 
     scene.add_light(position=(0, 0, 8), intensity=0.8, directional=True)
     scene.add_light(position=(5, -5, 4), intensity=0.4, directional=True)
 
     scene.camera(
-        position=(0.0, -5.5, 4.5),
+        position=(1.5, -6.0, 5.5),
         focal_point=(0, 0, 0),
     )
 

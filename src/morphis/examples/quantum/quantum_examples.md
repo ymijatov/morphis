@@ -1,6 +1,6 @@
 # Quantum Examples
 
-Nine visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
+Eight visualizations that animate quantum algorithms gate-by-gate, mapping abstract state vectors to concrete 3D geometry using the morphis framework.
 
 All examples run from the project root:
 
@@ -17,11 +17,10 @@ uv run python -m morphis.examples.quantum.<module_name> [flags]
 3. [Grover's Search — Hypercube Amplitude](#grovers-search--hypercube-amplitude)
 4. [Grover's Search — Interference Ripples](#grovers-search--interference-ripples)
 5. [Hopf Fibration — Where Phase Lives](#hopf-fibration--where-phase-lives)
-6. [Grover's Search — Gravity Well](#grovers-search--gravity-well)
-7. [Measurement as Shadow](#measurement-as-shadow)
-8. [Entanglement — Cube (3 Qubits)](#entanglement--cube-3-qubits)
-9. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
-10. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
+6. [Measurement as Shadow](#measurement-as-shadow)
+7. [Entanglement — Cube (3 Qubits)](#entanglement--cube-3-qubits)
+8. [Entanglement — Toroid (2 Qubits)](#entanglement--toroid-2-qubits)
+9. [Quantum Phase Estimation — Cube](#quantum-phase-estimation--cube)
 
 ---
 
@@ -39,7 +38,6 @@ Every _n_-qubit state lives in a 2^_n_-dimensional complex vector space. Direct 
 | Annular toroid | Qubit angles -> torus angles, entanglement -> radial depth | `entanglement_toroid` |
 | Interference heightfield | Amplitudes as superposed ripples on a 2D surface | `grover_interference` |
 | Hopf fibration (S³ → S²) | Phase as fiber circles, linking as topology | `hopf_fibration` |
-| Gravity well heightfield | Probability flowing into energy minimum | `grover_gravity` |
 | Shadow projection | Measurement basis as viewing angle, probabilities as shadows | `measurement_shadow` |
 
 ### Visual Encoding
@@ -311,52 +309,6 @@ Shows 20 fibers at 5 latitudes (north pole, θ = π/4, equator, θ = 3π/4, sout
 uv run python -m morphis.examples.quantum.hopf_fibration                # fibers over great circle
 uv run python -m morphis.examples.quantum.hopf_fibration --gate         # H→Z→H with fiber evolution
 uv run python -m morphis.examples.quantum.hopf_fibration --weave        # full 20-fiber weave
-```
-
----
-
-## Grover's Search -- Gravity Well
-
-**Module:** `morphis.examples.quantum.grover_gravity`
-
-### Concept
-
-Maps quantum search to a physical landscape where the marked state is a valley and the algorithm is gravity pulling probability downhill. Unlike classical search (randomly probing locations), the quantum probability cloud spreads across the entire surface and concentrates *collectively* through interference.
-
-The terrain is a 2D heightfield. Basis states sit at grid positions as spheres whose radius encodes `√P(state)`. The oracle "digs" a Gaussian depression at the marked state, and diffusion redistributes probability — spheres in the valley grow while those on the plateau shrink.
-
-### Terrain
-
-The terrain deformation is a Gaussian well:
-
-```
-z(x, y) = -depth · exp(−((x−cx)² + (y−cy)²) / (2σ²))
-```
-
-where `(cx, cy)` is the marked state's grid position, `depth = 0.8`, `σ = 0.5`.
-
-### Animation Phases
-
-| Phase | What happens |
-|-------|-------------|
-| Initial | Flat terrain, uniform spheres (equal probability) |
-| Oracle | Terrain deforms — well appears at marked state; marked amplitude flips |
-| Diffusion | Probability redistributes — marked sphere grows, others shrink |
-| Final | Large sphere sitting in the valley, small spheres on the plateau |
-
-### Visualization
-
-- 60×60 deformable heightfield terrain (stone grey, smooth shading)
-- Probability spheres sitting on the terrain surface, radius ∝ `√P`
-- Green sphere for marked state, grey for others
-- Spheres track terrain height — marked sphere descends into the well
-
-### Run
-
-```bash
-uv run python -m morphis.examples.quantum.grover_gravity               # 2 qubits (4 states)
-uv run python -m morphis.examples.quantum.grover_gravity --qubits 3    # 3 qubits (8 states)
-uv run python -m morphis.examples.quantum.grover_gravity -q 2 -m 0    # mark state |00⟩
 ```
 
 ---
@@ -709,7 +661,6 @@ uv run python -m morphis.examples.quantum.qpe_cube --leaky --phase    # both fla
 | Grover Hypercube | `grover_hypercube` | 6 | Grover | 6D -> 3D projection | -- |
 | Grover Interference | `grover_interference` | 2-4 | Grover | 2D heightfield ripples | `--qubits`, `--marked` |
 | Hopf Fibration | `hopf_fibration` | 1 | Grover / general | S³ → R³ fiber circles | `--fibers`, `--gate`, `--weave` |
-| Grover Gravity | `grover_gravity` | 2-4 | Grover | 2D heightfield gravity well | `--qubits`, `--marked` |
 | Measurement Shadow | `measurement_shadow` | 1 | Measurement | Bloch vector shadow projection | `--rotate`, `--bases` |
 | Entanglement Cube | `entanglement_cube` | 3 | GHZ | 3D cube | `--amp`, `--dive` |
 | Entanglement Toroid | `entanglement_toroid` | 2 | Bell | Annular toroid | `--bell`, `--sweep` |

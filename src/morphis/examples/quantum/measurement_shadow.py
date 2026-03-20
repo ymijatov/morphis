@@ -68,14 +68,12 @@ DURATION_HOLD = 4.0
 DURATION_TRANSITION = 2.0
 
 # Bloch sphere
-BLOCH_RADIUS = 1.0
+BLOCH_RADIUS = 0.7
 
 # Shadow projection
-SHADOW_FLOOR_Z = -1.8  # Z position of the shadow floor
-SHADOW_WALL_X = -1.8  # X position of the shadow wall (YZ plane)
-SHADOW_WALL_Y = 1.8  # Y position of the shadow wall (XZ plane)
-BAR_WIDTH = 0.08
-BAR_MAX_HEIGHT = 0.8
+SHADOW_FLOOR_Z = -1.3  # Z position of the shadow floor
+BAR_WIDTH = 0.06
+BAR_MAX_HEIGHT = 0.6
 
 # Colors
 COLOR_BLOCH_WIRE = (0.5, 0.5, 0.55)  # Steel grey wireframe
@@ -239,8 +237,8 @@ def create_rotate_scene():
 
     # Probability bar indicators on the floor
     # Two spheres representing P(+) and P(-) bars
-    bar_plus = create_sphere((0.3, -0.3, SHADOW_FLOOR_Z), BAR_WIDTH)
-    bar_minus = create_sphere((-0.3, -0.3, SHADOW_FLOOR_Z), BAR_WIDTH)
+    bar_plus = create_sphere((0.4, -1.0, SHADOW_FLOOR_Z), BAR_WIDTH)
+    bar_minus = create_sphere((-0.4, -1.0, SHADOW_FLOOR_Z), BAR_WIDTH)
     scene.add(bar_plus, color=COLOR_BAR_0, opacity=0.8)
     scene.add(bar_minus, color=COLOR_BAR_1, opacity=0.8)
 
@@ -248,8 +246,8 @@ def create_rotate_scene():
     scene.add_light(position=(-3, 3, 3), intensity=0.4, directional=True)
 
     scene.camera(
-        position=(4.0, -4.0, 3.5),
-        focal_point=(0, 0, 0),
+        position=(3.5, -3.5, 2.5),
+        focal_point=(0, 0, -0.3),
     )
 
     # =========================================================================
@@ -380,8 +378,8 @@ def create_bases_scene():
     scene.add(light_sphere, color=COLOR_LIGHT, opacity=0.8)
 
     # Probability bars
-    bar_plus = create_sphere((0.5, -1.5, SHADOW_FLOOR_Z + 0.1), 0.1)
-    bar_minus = create_sphere((-0.5, -1.5, SHADOW_FLOOR_Z + 0.1), 0.1)
+    bar_plus = create_sphere((0.4, -1.0, SHADOW_FLOOR_Z + 0.1), 0.1)
+    bar_minus = create_sphere((-0.4, -1.0, SHADOW_FLOOR_Z + 0.1), 0.1)
     scene.add(bar_plus, color=COLOR_BAR_0, opacity=0.8)
     scene.add(bar_minus, color=COLOR_BAR_1, opacity=0.8)
 
@@ -395,8 +393,8 @@ def create_bases_scene():
     scene.add_light(position=(-3, 3, 3), intensity=0.4, directional=True)
 
     scene.camera(
-        position=(4.0, -4.0, 3.5),
-        focal_point=(0, 0, 0),
+        position=(3.5, -3.5, 2.5),
+        focal_point=(0, 0, -0.3),
     )
 
     # =========================================================================
@@ -440,8 +438,8 @@ def create_bases_scene():
 
                 r_p = BAR_WIDTH + cur_p_plus * 0.25
                 r_m = BAR_WIDTH + cur_p_minus * 0.25
-                update_sphere(bar_plus, (0.5, -1.5, SHADOW_FLOOR_Z + r_p), r_p)
-                update_sphere(bar_minus, (-0.5, -1.5, SHADOW_FLOOR_Z + r_m), r_m)
+                update_sphere(bar_plus, (0.4, -1.0, SHADOW_FLOOR_Z + r_p), r_p)
+                update_sphere(bar_minus, (-0.4, -1.0, SHADOW_FLOOR_Z + r_m), r_m)
 
                 scene.remove(shadow_line_id)
                 new_pts = array([bv, [cur_shadow[0], cur_shadow[1], SHADOW_FLOOR_Z]])
@@ -462,8 +460,8 @@ def create_bases_scene():
 
         r_p = BAR_WIDTH + p_plus * 0.25
         r_m = BAR_WIDTH + p_minus * 0.25
-        update_sphere(bar_plus, (0.5, -1.5, SHADOW_FLOOR_Z + r_p), r_p)
-        update_sphere(bar_minus, (-0.5, -1.5, SHADOW_FLOOR_Z + r_m), r_m)
+        update_sphere(bar_plus, (0.4, -1.0, SHADOW_FLOOR_Z + r_p), r_p)
+        update_sphere(bar_minus, (-0.4, -1.0, SHADOW_FLOOR_Z + r_m), r_m)
 
         scene.remove(shadow_line_id)
         new_pts = array([bv, [shadow_3d[0], shadow_3d[1], SHADOW_FLOOR_Z]])
