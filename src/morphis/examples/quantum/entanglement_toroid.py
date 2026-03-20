@@ -595,7 +595,7 @@ def create_bell_scene():
 
     # Camera: angled view of the toroid
     scene.camera(
-        position=(3.2, -2.2, 2.5),
+        position=(4.5, -3.0, 3.5),
         focal_point=(0, 0, 0),
     )
 
@@ -766,7 +766,7 @@ def create_sweep_scene():
 
     # Camera
     scene.camera(
-        position=(3.2, -2.2, 2.5),
+        position=(4.5, -3.0, 3.5),
         focal_point=(0, 0, 0),
     )
 
