@@ -7,8 +7,8 @@ entanglement), and toroid (2-qubit entanglement).
 
 The toroidal embedding implements the state-space model from:
 
-    Bley, Neilson & Castaneda, "The Two-Qubit Singlet/Triplet: Toroidal
-    State Spaces and Geometry," arXiv:2212.03448 (2022).
+    Chang, Roccaforte, Xu & Cadden-Zimansky, "Geometric Visualizations
+    of Single and Entangled Qubits," arXiv:2212.03448 (2022).
     https://arxiv.org/abs/2212.03448
 """
 
@@ -48,7 +48,7 @@ def entanglement_s(state):
     For |ψ⟩ = α|00⟩ + β|01⟩ + γ|10⟩ + δ|11⟩, the parameter s determines
     radial position in the toroid. Key identity: r² + |s|² = (½)².
 
-    Ref: Bley, Neilson & Castaneda (arXiv:2212.03448), Section 3.
+    Ref: Chang, Roccaforte, Xu & Cadden-Zimansky (arXiv:2212.03448), Section 3.
     """
     a, b, g, d = state
     return (a * d.conj() - b * g.conj()).real
@@ -63,7 +63,7 @@ def state_to_toroid(state):
     """
     Map a 2-qubit state to 3D coordinates on the toroid.
 
-    Embedding from Bley, Neilson & Castaneda (arXiv:2212.03448):
+    Embedding from Chang, Roccaforte, Xu & Cadden-Zimansky (arXiv:2212.03448):
         θ₁: qubit 1 Bloch circle angle → tube cross-section angle
         θ₂: qubit 2 Bloch circle angle → major axis angle
         s:  entanglement parameter αδ − βγ → radial depth
@@ -172,7 +172,7 @@ def create_torus_knot(s_value, n_points=256):
     that wind once around both angular directions. These correspond to
     the Bell state family parametrized by ξ where θ₁ = θ₂ = ξ.
 
-    Ref: Bley, Neilson & Castaneda (arXiv:2212.03448), Section 4.
+    Ref: Chang, Roccaforte, Xu & Cadden-Zimansky (arXiv:2212.03448), Section 4.
 
     Args:
         s_value: Entanglement parameter (±0.5 for maximally entangled).

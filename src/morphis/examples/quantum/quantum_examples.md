@@ -405,7 +405,7 @@ uv run python -m morphis.examples.quantum.entanglement_cube --dive   # state-poi
 
 ### Concept
 
-Implements the geometric state-space model from Bley, Neilson & Castaneda (arXiv:2212.03448). The toroid embeds the full reduced state-space geometry of a 2-qubit system: each qubit's Bloch circle angle maps to one of the torus's two angular coordinates, and entanglement maps to radial depth within the annular volume.
+Implements the geometric state-space model from Chang, Roccaforte, Xu & Cadden-Zimansky (arXiv:2212.03448). The toroid embeds the full reduced state-space geometry of a 2-qubit system: each qubit's Bloch circle angle maps to one of the torus's two angular coordinates, and entanglement maps to radial depth within the annular volume.
 
 ### Toroidal Embedding
 

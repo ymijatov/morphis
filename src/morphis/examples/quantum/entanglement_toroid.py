@@ -3,8 +3,8 @@
 
 Implements the geometric state-space model from:
 
-    Bley, Neilson & Castaneda, "The Two-Qubit Singlet/Triplet: Toroidal
-    State Spaces and Geometry," arXiv:2212.03448 (2022).
+    Chang, Roccaforte, Xu & Cadden-Zimansky, "Geometric Visualizations
+    of Single and Entangled Qubits," arXiv:2212.03448 (2022).
     https://arxiv.org/abs/2212.03448
 
 Two-qubit states map to an annular toroid where:
@@ -159,7 +159,7 @@ def create_bell_scene():
 
     |00⟩ → H⊗I → |+0⟩ → CNOT → |Φ+⟩ (Bell) → CNOT → |+0⟩ → H⊗I → |00⟩
 
-    Ref: Bley, Neilson & Castaneda (arXiv:2212.03448)
+    Ref: Chang, Roccaforte, Xu & Cadden-Zimansky (arXiv:2212.03448)
 
     Phase 1 (H⊗I): statepoint moves along separable shell (s stays 0).
     Phase 2 (CNOT): statepoint lifts off the separable shell, spiraling
@@ -180,7 +180,7 @@ def create_bell_scene():
     print("2-Qubit Entanglement — Toroidal Visualization")
     print("=" * 50)
     print()
-    print("  Toroidal embedding (Bley, Neilson & Castaneda 2022):")
+    print("  Toroidal embedding (Chang, Roccaforte, Xu & Cadden-Zimansky 2022):")
     print("    θ₁: qubit 1 angle → around tube cross-section")
     print("    θ₂: qubit 2 angle → around torus major axis")
     print("    s = αδ − βγ       → radial depth (entanglement)")
@@ -246,7 +246,7 @@ def create_sweep_scene():
 
     Concurrence = |sin(θ/2)|, peaking at θ = π (Bell state, s = +½).
 
-    Ref: Bley, Neilson & Castaneda (arXiv:2212.03448)
+    Ref: Chang, Roccaforte, Xu & Cadden-Zimansky (arXiv:2212.03448)
     """
     state_plus0 = array([1, 0, 1, 0], dtype=complex) / sqrt(2)
 
@@ -255,7 +255,7 @@ def create_sweep_scene():
     print("2-Qubit Entanglement — Toroidal CRy Sweep")
     print("=" * 48)
     print()
-    print("  Toroidal embedding (Bley, Neilson & Castaneda 2022):")
+    print("  Toroidal embedding (Chang, Roccaforte, Xu & Cadden-Zimansky 2022):")
     print("    θ₁: qubit 1 angle → around tube cross-section")
     print("    θ₂: qubit 2 angle → around torus major axis")
     print("    s = αδ − βγ       → radial depth (entanglement)")
