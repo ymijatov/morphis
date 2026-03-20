@@ -21,7 +21,7 @@ Bloch sphere mapping:
     |+⟩ = equator +x = (+1, 0, 0)
     |−⟩ = equator -x = (-1, 0, 0)
 
-Run: uv run python -m morphis.examples.quantum.grover_bloch_1q
+Run: uv run python -m morphis.examples.quantum.bloch_grover
 """
 
 from numpy import array, asarray, cos, diff, pi, sin
