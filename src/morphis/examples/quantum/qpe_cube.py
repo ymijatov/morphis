@@ -121,7 +121,7 @@ def apply_swap(state, q1, q2, n_qubits):
     for i in range(2**n_qubits):
         b1 = (i >> (n_qubits - 1 - q1)) & 1
         b2 = (i >> (n_qubits - 1 - q2)) & 1
-        if b1 != b2:
+        if b1 != b2 and i < (i ^ (1 << (n_qubits - 1 - q1)) ^ (1 << (n_qubits - 1 - q2))):
             j = i ^ (1 << (n_qubits - 1 - q1)) ^ (1 << (n_qubits - 1 - q2))
             new_state[j] = state[i]
             new_state[i] = state[j]
